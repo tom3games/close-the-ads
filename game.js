@@ -726,7 +726,7 @@ function renderBill() {
     `<div class="rank"><div id="stamp">${lang === 'ja' ? esc(rk.st).replace(/\n/g, '<br>') : esc(rk.en)}</div><p class="rc">${esc(rk[lang + 'C'])}</p></div>`
   $('#bill').classList.remove('in'); void $('#bill').offsetWidth; $('#bill').classList.add('in')
   setTimeout(() => { const s = $('#stamp'); if (s) { s.classList.add('in'); Snd.play('tick', { vol: 0.7, rate: 0.7 }) } }, 600)
-  $('#bAgain').textContent = u.again; $('#bSave').textContent = u.save; $('#bPost').textContent = u.post
+  $('#bAgain').textContent = u.again; $('#bPost').textContent = u.post
 }
 function drawCard() {
   const c = $('#card'), x = c.getContext('2d'), R = G.R, u = T(), rk = DATA.ranks[R.rank]
@@ -769,15 +769,6 @@ function drawCard() {
   x.restore()
   return c
 }
-async function saveCard() {
-  const c = drawCard()
-  if (window.TM) TM.share('save')
-  const blob = await new Promise(r => c.toBlob(r, 'image/png'))
-  if (!blob) return
-  const file = new File([blob], 'close-the-ads.png', { type: 'image/png' })
-  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return } } catch (e) { if (e && e.name === 'AbortError') return }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'close-the-ads.png'; document.body.appendChild(a); a.click(); a.remove()
-}
 function postX() {
   const R = G.R, u = T()
   if (window.TM) TM.share('x')
@@ -794,7 +785,6 @@ $('#howClose').addEventListener('click', () => { $('#how').hidden = true })
 $('#bLang').addEventListener('click', () => { lang = lang === 'ja' ? 'en' : 'ja'; try { localStorage.setItem('cta_lang', lang) } catch (e) {} buildTitle(); buildHow(); if (G.scene === 'end') renderBill() })
 $('#bMute').addEventListener('click', () => { Snd.init(); toggleMute() })
 $('#bAgain').addEventListener('click', () => { Snd.play('ok', { vol: 0.6 }); startGame() })
-$('#bSave').addEventListener('click', saveCard)
 $('#bPost').addEventListener('click', postX)
 addEventListener('resize', () => { if (G.scene === 'play') fitLayer() })
 document.addEventListener('visibilitychange', () => { G.bg = document.hidden; if (!document.hidden) last = performance.now() })
