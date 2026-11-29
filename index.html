@@ -27,12 +27,12 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--table2)}
-body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:var(--sys);color:var(--ink);overflow:hidden;height:100svh;
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:var(--sys);color:var(--ink);overflow:hidden;height:100%;
   background:radial-gradient(120% 70% at 50% 0%,#5a4636 0,#3a2d24 55%,#231a14 100%)}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(91deg,rgba(0,0,0,.06) 0 3px,transparent 3px 11px),repeating-linear-gradient(89deg,rgba(255,220,180,.03) 0 1px,transparent 1px 23px)}
 button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 a{-webkit-tap-highlight-color:transparent}
-.view{position:fixed;inset:0;height:100svh;overflow:hidden;z-index:2}
+.view{position:fixed;inset:0;height:100%;overflow:hidden;z-index:2}
 .wrap{position:relative;height:100%;max-width:480px;margin:0 auto}
 
 /* ロード画面: 広告の読み込み */
@@ -380,6 +380,7 @@ a{-webkit-tap-highlight-color:transparent}
 @media (max-height:720px){#tmStartAd{margin-top:36px!important;margin-bottom:12px!important}}
 /* 背の低い画面: 広告の場所のため、スマホの絵の細かい文字を畳む */
 @media (max-height:720px){#tScreen .ts,#tScreen .tb,#tScreen .mad.b4{display:none}}
+html{height:100%}
 </style>
 </head>
 <body>
