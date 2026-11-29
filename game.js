@@ -80,7 +80,7 @@ function buildTitle() {
   $('#tTitle').innerHTML = lang === 'ja' ? 'うざい<em>広告</em>を<br>閉じろ' : 'Close the<br>Annoying <em>Ads</em>'
   $('#tSub').textContent = u.sub
   $('#bStart').textContent = u.start
-  $('#bHow').textContent = u.how
+  $('#bHow').setAttribute('aria-label', u.how)
   $('#bLang').textContent = u.lang
   const ap = DATA.apps.weather[lang]
   $('#tScreen').innerHTML = `<div class="ts"><span>18:52</span><span>12%</span></div><div class="tb">${esc(ap.title)}</div>` +
