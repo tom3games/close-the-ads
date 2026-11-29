@@ -726,7 +726,7 @@ function renderBill() {
     `<div class="rank"><div id="stamp">${lang === 'ja' ? esc(rk.st).replace(/\n/g, '<br>') : esc(rk.en)}</div><p class="rc">${esc(rk[lang + 'C'])}</p></div>`
   $('#bill').classList.remove('in'); void $('#bill').offsetWidth; $('#bill').classList.add('in')
   setTimeout(() => { const s = $('#stamp'); if (s) { s.classList.add('in'); Snd.play('tick', { vol: 0.7, rate: 0.7 }) } }, 600)
-  $('#bAgain').textContent = u.again; $('#bPost').textContent = u.post
+  $('#bAgain').textContent = u.again; $('#bPost').setAttribute('aria-label', u.post)
 }
 function drawCard() {
   const c = $('#card'), x = c.getContext('2d'), R = G.R, u = T(), rk = DATA.ranks[R.rank]

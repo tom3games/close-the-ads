@@ -368,6 +368,10 @@ a{-webkit-tap-highlight-color:transparent}
   #stamp{width:80px;height:80px;font-size:13px}
   #howBody{font-size:14px;gap:9px}
 }
+.agRow{display:flex;gap:10px;align-items:stretch;justify-content:center;width:100%;flex:none}
+.agRow>:first-child{flex:1 1 auto;min-width:0;width:auto!important}
+.agRow .xSq{flex:none;box-sizing:border-box;width:52px;min-width:0;min-height:0;padding:0;display:grid;place-items:center;border:0;border-radius:6px;background:#000;color:#fff;box-shadow:0 4px 0 #3a3f47;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.agRow .xSq svg{width:44%;height:44%;fill:currentColor;stroke:none}
 </style>
 </head>
 <body>
@@ -415,8 +419,7 @@ a{-webkit-tap-highlight-color:transparent}
   <div class="wrap">
     <div id="billBox"><div id="bill"></div></div>
     <div class="endBtns">
-      <div class="row2"><button id="bAgain"></button></div>
-      <div class="row2"><button id="bPost"></button></div>
+      <div class="row2"><div class="agRow"><button id="bAgain"></button><button id="bPost" class="xSq" type="button" aria-label="Xでポスト"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></button></div></div>
     </div>
   </div>
   <canvas id="card" width="1080" height="1350"></canvas>
@@ -450,7 +453,8 @@ a{-webkit-tap-highlight-color:transparent}
 <script src="tm.js?v=1" data-game="close-the-ads"></script>
 <script src="sfx.js?v=2"></script>
 <script src="data.js?v=1"></script>
-<script src="game.js?v=2"></script>
+<script src="game.js?v=3"></script>
 <script src="support.js?v=4" data-ja="缶コーヒー" data-en="a can of coffee"></script>
+<script>(function(){var g=document.querySelector('.agRow');if(!g)return;var a=g.firstElementChild,x=g.lastElementChild;function f(){var h=a.offsetHeight;if(h>8)x.style.width=h+'px'}if(window.ResizeObserver)new ResizeObserver(f).observe(a);f()})()</script>
 </body>
 </html>
