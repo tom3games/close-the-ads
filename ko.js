@@ -213,7 +213,7 @@ window.CTAKO = {"たった3日で首が伸びる":"단 3일 만에 목이 늘어
 "プラン":"요금제"}
 // ja の表（{ ja: {...}, en: {...} }）から ko の表を組み立てる。辞書に無い文は英語
 ;(function () {
-  const K = window.CTAKO, tr = (j, e) => typeof j === 'string' ? (K[j] ?? (typeof e === 'string' ? e : j)) : Array.isArray(j) ? j.map((v, i) => tr(v, e && e[i])) : typeof j === 'function' ? (e ?? j) : j && typeof j === 'object' ? Object.fromEntries(Object.keys(j).map(k => [k, tr(j[k], e && e[k])])) : j
+  const K = window.CTAKO, tr = (j, e) => typeof j === 'string' ? (K[j] ?? (typeof e === 'string' && !/[ぁ-んァ-ヶ一-龠]/.test(e) ? e : j)) : Array.isArray(j) ? j.map((v, i) => tr(v, e && e[i])) : typeof j === 'function' ? (e ?? j) : j && typeof j === 'object' ? Object.fromEntries(Object.keys(j).map(k => [k, tr(j[k], e && e[k])])) : j
   const seen = new Set(), walk = o => { if (!o || typeof o !== 'object' || seen.has(o)) return; seen.add(o); if (o.ja && typeof o.ja === 'object' && o.en !== undefined && !('ko' in o)) o.ko = tr(o.ja, o.en); for (const k in o) if (k !== 'ko') walk(o[k]) }
   walk(DATA)
 })()
