@@ -5,8 +5,23 @@ const $ = s => document.querySelector(s)
 const STEP = 1 / 60
 const BASE_DRAIN = 0.5          // 電池 %/秒
 const LENS_SEC = 4
+// 言語: ?lang=ko などで固定して開ける（韓国語のリンクを人に渡す用）。無ければ保存値、無ければ端末の言語（2026-12-02 韓国語版）
+const LANGS = ['ja', 'en', 'ko'], LANG_LABEL = { ja: 'JA', en: 'EN', ko: '한국' }
+const devLang = () => (n => n.startsWith('ja') ? 'ja' : n.startsWith('ko') ? 'ko' : 'en')((navigator.language || 'ja').toLowerCase())
 let lang = 'ja'
-try { lang = localStorage.getItem('cta_lang') || ((navigator.language || 'ja').toLowerCase().startsWith('ja') ? 'ja' : 'en') } catch (e) { lang = (navigator.language || 'ja').toLowerCase().startsWith('ja') ? 'ja' : 'en' }
+try { const q = (new URLSearchParams(location.search).get('lang') || '').slice(0, 2), s = localStorage.getItem('cta_lang'); lang = LANGS.includes(q) ? q : LANGS.includes(s) ? s : devLang() } catch (e) { lang = devLang() }
+const S3 = (ja, en, ko) => lang === 'ja' ? ja : lang === 'ko' ? ko : en
+// 言語: ボタンで3つの一覧を開いて選ぶ。外を押すと閉じ、その1回は下に通さない（2026-12-02）
+const LANG_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2;flex:none;vertical-align:middle"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>'
+function langMenu(open) { const m = document.getElementById('langMenu'), b = document.getElementById('bLang'); if (open) { const r = b.getBoundingClientRect(); m.style.top = Math.round(r.bottom + 6) + 'px'; m.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px' } m.hidden = !open; b.setAttribute('aria-expanded', String(open)) }
+function langButton() { document.getElementById('bLang').innerHTML = LANG_ICON + LANG_LABEL[lang]; document.querySelectorAll('#langMenu [data-l]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.l === lang))) }
+function bindLangMenu(pick) {
+  document.getElementById('bLang').addEventListener('click', e => { e.stopPropagation(); langMenu(document.getElementById('langMenu').hidden) })
+  document.querySelectorAll('#langMenu [data-l]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); langMenu(false); pick(b.dataset.l) }))
+  const shut = e => { const m = document.getElementById('langMenu'); if (m.hidden || e.target.closest('#langMenu,#bLang')) return; if (e.type === 'click') langMenu(false); e.preventDefault(); e.stopPropagation() }
+  for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'click']) document.addEventListener(ev, shut, { capture: true, passive: false })
+}
+
 const T = () => DATA.ui[lang]
 let seed = (Date.now() % 2147483646) + 1
 const rnd = () => (seed = seed * 16807 % 2147483647, (seed - 1) / 2147483646)
@@ -46,7 +61,8 @@ const ART = {
   ojisan: SV('<circle cx="50" cy="52" r="34" fill="#f0c39c" stroke="#b9845c" stroke-width="2"/><path d="M18 46 Q20 16 50 16 Q80 16 82 46 Q76 30 64 30 Q50 22 36 30 Q24 30 18 46Z" fill="#555"/><ellipse cx="38" cy="50" rx="7" ry="5" fill="#fff" stroke="#333" stroke-width="1.5"/><ellipse cx="62" cy="50" rx="7" ry="5" fill="#fff" stroke="#333" stroke-width="1.5"/><circle cx="41" cy="50" r="3" fill="#222"/><circle cx="65" cy="50" r="3" fill="#222"/><path d="M42 72 h16" stroke="#7a4a3a" stroke-width="3"/><path d="M30 42 l14 -2 M56 40 l14 2" stroke="#444" stroke-width="2.5"/>'),
 }
 const ART_EN = { '8億': '800M', '具なし': 'PLAIN', 'むにゃ': 'zzz', '>広告<': '>AD<' }
-const art = k => { let h = ART[k]; if (lang !== 'ja') for (const j in ART_EN) h = h.split(j).join(ART_EN[j]); return h }
+const ART_KO = { '8億': '8억', '具なし': '속 없음', 'むにゃ': '음냐', '>広告<': '>광고<' }
+const art = k => { let h = ART[k]; if (lang !== 'ja') { const M = lang === 'ko' ? ART_KO : ART_EN; for (const j in M) h = h.split(j).join(M[j]) } return h }
 const STAR = '<svg viewBox="0 0 20 20"><polygon points="10,1 12.6,7 19,7.4 14,11.6 15.6,18 10,14.5 4.4,18 6,11.6 1,7.4 7.4,7" fill="#ffc400" stroke="#9a6d00" stroke-width="1"/></svg>'
 const WX = {
   sun: '<svg class="wx" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#f5a623"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4M4 4l3 3M17 17l3 3M4 20l3-3M17 7l3-3" stroke="#f5a623" stroke-width="2"/></svg>',
@@ -76,12 +92,12 @@ function logEv(k) { G.ev.push([G.playT, k]) }
 function buildTitle() {
   const u = T()
   document.documentElement.lang = lang
-  document.title = lang === 'ja' ? 'うざい広告を閉じろ｜偽物のバツと消えないスキップのゲーム' : 'Close the Annoying Ads'
-  $('#tTitle').innerHTML = lang === 'ja' ? 'うざい<em>広告</em>を<br>閉じろ' : 'Close the<br>Annoying <em>Ads</em>'
+  document.title = S3('うざい広告を閉じろ｜偽物のバツと消えないスキップのゲーム', 'Close the Annoying Ads', '짜증 나는 광고를 닫아라 | 가짜 ×와 안 사라지는 건너뛰기 게임')
+  $('#tTitle').innerHTML = S3('うざい<em>広告</em>を<br>閉じろ', 'Close the<br>Annoying <em>Ads</em>', '짜증 나는<br><em>광고</em>를 닫아라')
   $('#tSub').textContent = u.sub
   $('#bStart').textContent = u.start
   $('#bHow').setAttribute('aria-label', u.how)
-  $('#bLang').textContent = u.lang
+  langButton()
   const ap = DATA.apps.weather[lang]
   $('#tScreen').innerHTML = `<div class="ts"><span>18:52</span><span>12%</span></div><div class="tb">${esc(ap.title)}</div>` +
     ap.rows.slice(0, 7).map(() => '<div class="tr"></div>').join('') +
@@ -92,7 +108,7 @@ function buildTitle() {
 function buildHow() {
   const u = T()
   $('#howH').textContent = u.howH
-  const demo = `<div class="demo"><div class="b1" style="border-radius:2px">${esc(lang === 'ja' ? '今だけ' : 'Today only')}<i class="cx real dot" style="right:-5px;top:-5px;position:absolute">×</i><span class="lb">${lang === 'ja' ? '本物（小さい灰色）' : 'Real (tiny, gray)'}</span></div><div class="b3" style="border-radius:2px">${esc(lang === 'ja' ? '今だけ' : 'Today only')}<i class="cx fake big" style="right:4px;top:4px;position:absolute;width:26px;height:26px;font-size:16px;border-width:2px">×</i><span class="lb">${lang === 'ja' ? '偽物（絵の中）' : 'Fake (in the art)'}</span></div></div>`
+  const demo = `<div class="demo"><div class="b1" style="border-radius:2px">${esc(S3('今だけ', 'Today only', '오늘만'))}<i class="cx real dot" style="right:-5px;top:-5px;position:absolute">×</i><span class="lb">${S3('本物（小さい灰色）', 'Real (tiny, gray)', '진짜 (작은 회색)')}</span></div><div class="b3" style="border-radius:2px">${esc(S3('今だけ', 'Today only', '오늘만'))}<i class="cx fake big" style="right:4px;top:4px;position:absolute;width:26px;height:26px;font-size:16px;border-width:2px">×</i><span class="lb">${S3('偽物（絵の中）', 'Fake (in the art)', '가짜 (그림 속)')}</span></div></div>`
   $('#howBody').innerHTML = `<p>${u.howBody[0]}</p>${demo}<p>${u.howBody[1]}</p><p>${u.howBody[2]}</p><small>${esc(u.credits)}<br><a href="privacy.html" target="_blank" rel="noopener">${u.privacy}</a></small>`
   $('#howClose').textContent = u.close
 }
@@ -155,8 +171,8 @@ function renderRows() {
     if (app === 'weather') inner = `<span class="k">${esc(r[0])}</span>${WX[r[2]]}<span class="mid">${esc(r[1])}</span><span class="v">${r[3]}</span>`
     else if (app === 'cat') inner = `${catThumb(i).replace('</span>', `<i class="dur">${r[1]}</i></span>`)}<span class="mid">${esc(r[0])}</span>`
     else if (app === 'recipe') inner = `<span class="k" style="min-width:6em">${esc(r[0])}</span><span class="v">${esc(r[1])}</span>`
-    else if (app === 'train') inner = `<span class="k">${r[0]}</span><span class="badge ${/快速|Rapid/.test(r[1]) ? 'r' : /急行|Express/.test(r[1]) ? 'e' : ''}">${esc(r[1])}</span><span class="v">${esc(r[2])}</span>`
-    else inner = `<span class="mid">${esc(r[0])}</span>` + (r[2] === 1 ? `<span class="v">${esc(r[1])}</span><span class="apply">${lang === 'ja' ? '申し込む' : 'Subscribe'}</span>` : `<span class="v">${esc(r[1])}</span>`)
+    else if (app === 'train') inner = `<span class="k">${r[0]}</span><span class="badge ${/快速|Rapid|쾌속/.test(r[1]) ? 'r' : /急行|Express|급행/.test(r[1]) ? 'e' : ''}">${esc(r[1])}</span><span class="v">${esc(r[2])}</span>`
+    else inner = `<span class="mid">${esc(r[0])}</span>` + (r[2] === 1 ? `<span class="v">${esc(r[1])}</span><span class="apply">${S3('申し込む', 'Subscribe', '가입하기')}</span>` : `<span class="v">${esc(r[1])}</span>`)
     h += `<div class="row" data-i="${i}">${inner}</div>`
   })
   rowsEl.innerHTML = h
@@ -237,41 +253,41 @@ function die() {
 
 // ---- 2段目: 行を押すとページが開く（開いた瞬間に全画面広告）。中身を覚えて答える
 function makeFact(app, tr) {
-  const ja = lang === 'ja', u3 = (v, list, fmt) => { const c = [v]; while (c.length < 3) { const x = pick(list); if (!c.includes(x)) c.push(x) } return { ans: fmt(v), choices: c.sort(() => rnd() - 0.5).map(fmt) } }
+  const ja = lang === 'ja', J = (a, b, c) => S3(a, b, c), u3 = (v, list, fmt) => { const c = [v]; while (c.length < 3) { const x = pick(list); if (!c.includes(x)) c.push(x) } return { ans: fmt(v), choices: c.sort(() => rnd() - 0.5).map(fmt) } }
   if (app === 'weather') {
     const pop = pick([10, 20, 30, 40, 50, 60, 70, 80, 90]), r = u3(pop, [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], n => n + '%')
-    const hrs = [9, 12, 15, 18, 21].map(h => `<span><i>${ja ? h + '時' : h + ':00'}</i>${WX[pick(['sun', 'cloud', 'rain'])]}</span>`).join('')
-    return { ...r, q: ja ? `${tr[0]}曜の降水確率は？` : `Chance of rain on ${tr[0]}?`, done: ja ? `${tr[0]}曜の降水確率は${pop}%` : `${tr[0]}: ${pop}% chance of rain`,
-      html: `<div class="dcard"><div class="dh">${WX[tr[2]]}<b>${esc(tr[0])}${ja ? '曜' : ''}</b><span>${esc(tr[1])}</span><span class="tmp">${tr[3]}</span></div><div class="hours">${hrs}</div><div class="info">${ja ? '降水確率' : 'Chance of rain'} <b>${pop}%</b></div></div>` }
+    const hrs = [9, 12, 15, 18, 21].map(h => `<span><i>${J(h + '時', h + ':00', h + '시')}</i>${WX[pick(['sun', 'cloud', 'rain'])]}</span>`).join('')
+    return { ...r, q: J(`${tr[0]}曜の降水確率は？`, `Chance of rain on ${tr[0]}?`, `${tr[0]}요일 강수 확률은?`), done: J(`${tr[0]}曜の降水確率は${pop}%`, `${tr[0]}: ${pop}% chance of rain`, `${tr[0]}요일 강수 확률은 ${pop}%`),
+      html: `<div class="dcard"><div class="dh">${WX[tr[2]]}<b>${esc(tr[0])}${J('曜', '', '요일')}</b><span>${esc(tr[1])}</span><span class="tmp">${tr[3]}</span></div><div class="hours">${hrs}</div><div class="info">${J('降水確率', 'Chance of rain', '강수 확률')} <b>${pop}%</b></div></div>` }
   }
   if (app === 'cat') {
-    const names = ja ? ['もち', 'きなこ', 'だいふく', 'こむぎ', 'ちくわ', 'ごま', 'はんぺん', 'おはぎ'] : ['Mochi', 'Kinako', 'Daifuku', 'Komugi', 'Chikuwa', 'Goma', 'Hanpen', 'Ohagi']
+    const names = J(['もち', 'きなこ', 'だいふく', 'こむぎ', 'ちくわ', 'ごま', 'はんぺん', 'おはぎ'], ['Mochi', 'Kinako', 'Daifuku', 'Komugi', 'Chikuwa', 'Goma', 'Hanpen', 'Ohagi'], ['모찌', '인절미', '찹쌀떡', '밀가루', '어묵', '깨', '하나', '경단'])
     const nm = pick(names), r = u3(nm, names, s => s), i = DATA.apps.cat[lang].rows.indexOf(tr)
-    return { ...r, q: ja ? 'この猫の名前は？' : "What is the cat's name?", done: ja ? `${nm}の動画を見られた` : `Watched ${nm}'s video`,
-      html: `<div class="dcard"><div class="player" style="background:${CATC[i % CATC.length]}">${catThumb(i).replace('class="thumb"', 'class="thumb pl"')}<span class="play">${PLAY}</span></div><div class="vt">${esc(tr[0])}</div><div class="info">${ja ? 'この猫の名前は' : "This cat's name is"} <b>${esc(nm)}</b></div><div class="vm">${ja ? '再生回数 ' + (2 + Math.floor(rnd() * 80)) + '万回' : (2 + Math.floor(rnd() * 80)) * 10 + 'K views'}</div></div>` }
+    return { ...r, q: J('この猫の名前は？', "What is the cat's name?", '이 고양이의 이름은?'), done: J(`${nm}の動画を見られた`, `Watched ${nm}'s video`, `${nm} 영상을 봤다`),
+      html: `<div class="dcard"><div class="player" style="background:${CATC[i % CATC.length]}">${catThumb(i).replace('class="thumb"', 'class="thumb pl"')}<span class="play">${PLAY}</span></div><div class="vt">${esc(tr[0])}</div><div class="info">${J('この猫の名前は', "This cat's name is", '이 고양이의 이름은')} <b>${esc(nm)}</b></div><div class="vm">${(v => J('再生回数 ' + v + '万回', v * 10 + 'K views', '조회수 ' + v + '만 회'))(2 + Math.floor(rnd() * 80))}</div></div>` }
   }
   if (app === 'recipe') {
-    const mins = pick([5, 10, 15, 20, 25, 30]), r = u3(mins, [5, 10, 15, 20, 25, 30, 40], n => ja ? n + '分' : n + ' min')
+    const mins = pick([5, 10, 15, 20, 25, 30]), r = u3(mins, [5, 10, 15, 20, 25, 30, 40], n => J(n + '分', n + ' min', n + '분'))
     const ap = DATA.apps.recipe[lang]
-    return { ...r, q: ja ? '何分煮る？' : 'How long to simmer?', done: ja ? `${mins}分煮る。肉じゃがができた` : `Simmer ${mins} min. Nikujaga done`,
-      html: `<div class="dcard"><div class="vt">${esc(ap.dish)}</div><ol class="steps"><li>${ja ? 'じゃがいもと玉ねぎを切る' : 'Cut potatoes and onion'}</li><li>${ja ? '牛肉を炒める' : 'Brown the beef'}</li></ol><div class="info">${ja ? `${esc(tr[0])} ${esc(tr[1])}を入れて <b>${mins}分</b> 煮る` : `Add ${esc(tr[1])} ${esc(tr[0].toLowerCase())}, simmer <b>${mins} min</b>`}</div></div>` }
+    return { ...r, q: J('何分煮る？', 'How long to simmer?', '몇 분 끓일까?'), done: J(`${mins}分煮る。肉じゃがができた`, `Simmer ${mins} min. Nikujaga done`, `${mins}분 끓인다. 니쿠자가 완성`),
+      html: `<div class="dcard"><div class="vt">${esc(ap.dish)}</div><ol class="steps"><li>${J('じゃがいもと玉ねぎを切る', 'Cut potatoes and onion', '감자와 양파를 썬다')}</li><li>${J('牛肉を炒める', 'Brown the beef', '소고기를 볶는다')}</li></ol><div class="info">${J(`${esc(tr[0])} ${esc(tr[1])}を入れて <b>${mins}分</b> 煮る`, `Add ${esc(tr[1])} ${esc(tr[0].toLowerCase())}, simmer <b>${mins} min</b>`, `${esc(tr[0])} ${esc(tr[1])}를 넣고 <b>${mins}분</b> 끓인다`)}</div></div>` }
   }
   if (app === 'train') {
     const [h, m] = tr[0].split(':').map(Number), add = 18 + Math.floor(rnd() * 16)
     const fmt = n => { const t = h * 60 + m + n; return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` }
     const r = u3(add, [add - 9, add - 6, add - 4, add + 3, add + 5, add + 8], fmt)
     const ap = DATA.apps.train[lang]
-    return { ...r, q: ja ? '港町に着くのは何時？' : 'When do you reach Harbor?', done: ja ? `${fmt(add)}に港町。間に合った` : `Harbor at ${fmt(add)}. Made it`,
-      html: `<div class="dcard"><div class="vt">${esc(ap.from)}</div><div class="leg"><b>${tr[0]}</b> ${ja ? '駅前 発' : 'dep. Station Sq.'}<span class="badge ${/快速|Rapid/.test(tr[1]) ? 'r' : /急行|Express/.test(tr[1]) ? 'e' : ''}">${esc(tr[1])}</span> ${esc(tr[2])}</div><div class="info"><b>${fmt(add)}</b> ${ja ? '港町 着' : 'arr. Harbor'}</div><div class="vm">${ja ? '運賃 ' + (180 + Math.floor(rnd() * 12) * 10) + '円' : 'Fare ' + (180 + Math.floor(rnd() * 12) * 10) + ' yen'}</div></div>` }
+    return { ...r, q: J('港町に着くのは何時？', 'When do you reach Harbor?', '항구 마을에 도착하는 건 몇 시?'), done: J(`${fmt(add)}に港町。間に合った`, `Harbor at ${fmt(add)}. Made it`, `${fmt(add)}에 항구 마을. 늦지 않았다`),
+      html: `<div class="dcard"><div class="vt">${esc(ap.from)}</div><div class="leg"><b>${tr[0]}</b> ${J('駅前 発', 'dep. Station Sq.', '역 앞 출발')}<span class="badge ${/快速|Rapid|쾌속/.test(tr[1]) ? 'r' : /急行|Express|급행/.test(tr[1]) ? 'e' : ''}">${esc(tr[1])}</span> ${esc(tr[2])}</div><div class="info"><b>${fmt(add)}</b> ${J('港町 着', 'arr. Harbor', '항구 마을 도착')}</div><div class="vm">${(v => J('運賃 ' + v + '円', 'Fare ' + v + ' yen', '운임 ' + v + '엔'))(180 + Math.floor(rnd() * 12) * 10)}</div></div>` }
   }
   return { ans: '', choices: [], q: '', done: DATA.apps.plan[lang].done(),
-    html: `<div class="dcard"><div class="vt">${ja ? '広告なしプラン' : 'Ad-free plan'}</div><div class="info">${ja ? '月 <b>480円</b>' : '<b>480 yen</b> / month'}</div><div class="vm">${ja ? 'このアプリの広告が出なくなります' : 'No more ads in this app'}</div></div>` }
+    html: `<div class="dcard"><div class="vt">${J('広告なしプラン', 'Ad-free plan', '광고 없는 요금제')}</div><div class="info">${J('月 <b>480円</b>', '<b>480 yen</b> / month', '월 <b>480엔</b>')}</div><div class="vm">${J('このアプリの広告が出なくなります', 'No more ads in this app', '이 앱의 광고가 안 나옵니다')}</div></div>` }
 }
 function goDetail() {
   clearAds()
   G.step = 1; G.target = 'go'
   const plan = ST().app === 'plan'
-  rowsEl.innerHTML = G.fact.html + `<div class="row go" data-i="go">${plan ? (lang === 'ja' ? '申し込む' : 'Subscribe') : (lang === 'ja' ? '覚えた' : 'Got it')}</div>`
+  rowsEl.innerHTML = G.fact.html + `<div class="row go" data-i="go">${plan ? S3('申し込む', 'Subscribe', '가입하기') : S3('覚えた', 'Got it', '외웠다')}</div>`
   fitLayer()
   $('#pageT').textContent = T().loadingPage
   $('#pageOv').hidden = false
@@ -546,7 +562,7 @@ function misTap(ad, fake) {
   $('#bT').textContent = fake ? u.fakeX : u.bought
   $('#bI').textContent = p[lang].item
   $('#bP').textContent = u.yen(p.price)
-  $('#bS').textContent = /定期|月|monthly|subscription/i.test(p[lang].item) ? u.subscribed : (p[lang].more || '')
+  $('#bS').textContent = /定期|月|monthly|subscription|정기|월/i.test(p[lang].item) ? u.subscribed : (p[lang].more || '')
   $('#buyOv').classList.toggle('fx', fake)
   $('#buyOv').hidden = false
   phone.classList.remove('shake'); void phone.offsetWidth; phone.classList.add('shake')
@@ -723,7 +739,7 @@ function renderBill() {
   const mo = new Date().getMonth() + 1
   $('#bill').innerHTML = `<div class="bh"><b>${u.billH}</b><span>${u.billMonth(mo)}</span></div>${lines}<div class="tot"><span>${u.billTotal}</span><b>${u.yen(R.total)}</b></div>` +
     `<div class="st"><span>${u.goal}</span><span class="goals">${goals}</span></div><div class="st"><span>${u.adSec}</span><span>${R.adSec}${u.sec}</span></div><div class="st"><span>${u.battLeft}</span><span>${R.batt}%</span></div>` +
-    `<div class="rank"><div id="stamp">${lang === 'ja' ? esc(rk.st).replace(/\n/g, '<br>') : esc(rk.en)}</div><p class="rc">${esc(rk[lang + 'C'])}</p></div>`
+    `<div class="rank"><div id="stamp">${lang === 'ja' ? esc(rk.st).replace(/\n/g, '<br>') : lang === 'ko' ? esc(rk.koSt).replace(/\n/g, '<br>') : esc(rk.en)}</div><p class="rc">${esc(rk[lang + 'C'])}</p></div>`
   $('#bill').classList.remove('in'); void $('#bill').offsetWidth; $('#bill').classList.add('in')
   setTimeout(() => { const s = $('#stamp'); if (s) { s.classList.add('in'); Snd.play('tick', { vol: 0.7, rate: 0.7 }) } }, 600)
   $('#bAgain').textContent = u.again; $('#bPost').setAttribute('aria-label', u.post)
@@ -734,7 +750,7 @@ function drawCard() {
   x.fillStyle = '#2f241c'; x.fillRect(0, 0, W, H)
   x.save(); x.translate(W / 2, H / 2); x.rotate(-0.02); x.translate(-W / 2, -H / 2)
   x.fillStyle = '#fbfaf6'; x.fillRect(110, 70, W - 220, H - 140)
-  const F = s => `${s}px "BIZ UDGothic","Hiragino Sans",monospace`
+  const F = s => `${s}px "BIZ UDGothic","Hiragino Sans","Gothic A1","Apple SD Gothic Neo",monospace`
   x.fillStyle = '#222'; x.font = F(54); x.textBaseline = 'alphabetic'
   x.fillText(u.billH, 160, 170)
   x.font = F(34); x.fillStyle = '#555'; x.textAlign = 'right'; x.fillText(u.billMonth(new Date().getMonth() + 1), W - 160, 170); x.textAlign = 'left'
@@ -757,22 +773,22 @@ function drawCard() {
   const cx = 330, cy = y + 230
   x.save(); x.translate(cx, cy); x.rotate(-0.25)
   x.strokeStyle = '#c4140c'; x.lineWidth = 9; x.beginPath(); x.arc(0, 0, 150, 0, 7); x.stroke(); x.lineWidth = 4; x.beginPath(); x.arc(0, 0, 132, 0, 7); x.stroke()
-  x.fillStyle = '#c4140c'; x.textAlign = 'center'; x.font = F(lang === 'ja' ? 44 : 38)
-  const words = lang === 'ja' ? rk.st.split('\n') : rk.en.split(' ').reduce((a, w) => { if (a.length && (a[a.length - 1] + ' ' + w).length <= 10) a[a.length - 1] += ' ' + w; else a.push(w); return a }, [])
+  x.fillStyle = '#c4140c'; x.textAlign = 'center'; x.font = F(S3(44, 38, 40))
+  const words = lang === 'ja' ? rk.st.split('\n') : lang === 'ko' ? rk.koSt.split('\n') : rk.en.split(' ').reduce((a, w) => { if (a.length && (a[a.length - 1] + ' ' + w).length <= 10) a[a.length - 1] += ' ' + w; else a.push(w); return a }, [])
   words.forEach((w, i) => x.fillText(w, 0, (i - (words.length - 1) / 2) * 52 + 14))
   x.restore(); x.textAlign = 'left'
-  x.fillStyle = '#333'; x.font = `700 38px "Hiragino Sans",sans-serif`
+  x.fillStyle = '#333'; x.font = `700 38px "Hiragino Sans","Gothic A1","Apple SD Gothic Neo",sans-serif`
   const cm = rk[lang + 'C']; let line = '', ly = cy - 40
   for (const ch of (lang === 'ja' ? [...cm] : cm.split(' ').map((w, i, a) => i < a.length - 1 ? w + ' ' : w))) { if (x.measureText(line + ch).width > W - 640) { x.fillText(line, 520, ly); ly += 54; line = '' } line += ch }
   x.fillText(line, 520, ly)
-  x.font = F(30); x.fillStyle = '#999'; x.fillText(lang === 'ja' ? 'うざい広告を閉じろ  tom3games.com' : 'Close the Annoying Ads  tom3games.com', 160, H - 120)
+  x.font = F(30); x.fillStyle = '#999'; x.fillText(S3('うざい広告を閉じろ  tom3games.com', 'Close the Annoying Ads  tom3games.com', '짜증 나는 광고를 닫아라  tom3games.com'), 160, H - 120)
   x.restore()
   return c
 }
 function postX() {
   const R = G.R, u = T()
   if (window.TM) TM.share('x')
-  const text = u.share(DATA.ranks[R.rank][lang], R.clears, R.total.toLocaleString(), R.adSec) + (lang === 'ja' ? ' #うざい広告を閉じろ' : ' #tom3games')
+  const text = u.share(DATA.ranks[R.rank][lang], R.clears, R.total.toLocaleString(), R.adSec) + S3(' #うざい広告を閉じろ', ' #tom3games', ' #짜증나는광고를닫아라')
   window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent('https://tom3games.com/play/close-the-ads/'), '_blank', 'noopener')
 }
 
@@ -782,7 +798,7 @@ phone.addEventListener('contextmenu', e => e.preventDefault())
 $('#bStart').addEventListener('click', () => { Snd.play('ok', { vol: 0.6 }); startGame() })
 $('#bHow').addEventListener('click', () => { buildHow(); $('#how').hidden = false })
 $('#howClose').addEventListener('click', () => { $('#how').hidden = true })
-$('#bLang').addEventListener('click', () => { lang = lang === 'ja' ? 'en' : 'ja'; try { localStorage.setItem('cta_lang', lang) } catch (e) {} buildTitle(); buildHow(); if (G.scene === 'end') renderBill() })
+bindLangMenu(l => { lang = l; try { localStorage.setItem('cta_lang', lang) } catch (e) {} buildTitle(); buildHow(); if (G.scene === 'end') renderBill() })
 $('#bMute').addEventListener('click', () => { Snd.init(); toggleMute() })
 $('#bAgain').addEventListener('click', () => { Snd.play('ok', { vol: 0.6 }); startGame() })
 $('#bPost').addEventListener('click', postX)
@@ -803,6 +819,7 @@ function frame() {
 // ---- 検証用の窓口
 const rectOf = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height } }
 window.cta = {
+  setLang: l => { lang = l; buildTitle(); buildHow(); if (G.scene === 'end') renderBill() },
   G, tap, startGame, result: () => result(), setup: i => setupStage(i), finish: () => finish(), drawCard: () => drawCard(),
   seed: n => { seed = n % 2147483646 + 1 },
   state: () => ({ scene: G.scene, stage: G.stage, batt: G.batt, intro: G.intro, block: G.block, blockKind: G.blockKind, ads: G.ads.map(a => ({ id: a.id, kind: a.kind, full: a.full, cd: a.cd })), lens: G.lens, lensT: G.lensT, clears: G.clears.slice(), miss: G.miss, bill: G.bill.reduce((s, b) => s + b.price, 0), jank: !!G.jank, playT: G.playT, tut: G.tut, step: G.step }),
