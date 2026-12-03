@@ -779,7 +779,7 @@ function drawCard() {
   x.restore(); x.textAlign = 'left'
   x.fillStyle = '#333'; x.font = `700 38px "Hiragino Sans","Gothic A1","Apple SD Gothic Neo",sans-serif`
   const cm = rk[lang + 'C']; let line = '', ly = cy - 40
-  for (const ch of (lang === 'ja' ? [...cm] : cm.split(' ').map((w, i, a) => i < a.length - 1 ? w + ' ' : w))) { if (x.measureText(line + ch).width > W - 640) { x.fillText(line, 520, ly); ly += 54; line = '' } line += ch }
+  for (const ch of (lang === 'ja' ? [...cm] : cm.replace(/ /g, ' \u0000').replace(/\u0000$/, '').split('\u0000'))) { if (x.measureText(line + ch).width > W - 640) { x.fillText(line, 520, ly); ly += 54; line = '' } line += ch }
   x.fillText(line, 520, ly)
   x.font = F(30); x.fillStyle = '#999'; x.fillText(S3('うざい広告を閉じろ  tom3games.com', 'Close the Annoying Ads  tom3games.com', '짜증 나는 광고를 닫아라  tom3games.com'), 160, H - 120)
   x.restore()
