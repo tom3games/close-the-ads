@@ -101,7 +101,7 @@ function buildTitle() {
   const ap = DATA.apps.weather[lang]
   $('#tScreen').innerHTML = `<div class="ts"><span>18:52</span><span>12%</span></div><div class="tb">${esc(ap.title)}</div>` +
     ap.rows.slice(0, 7).map(() => '<div class="tr"></div>').join('') +
-    `<div class="mad b1" style="left:8%;top:22%;width:70%;height:24%;font-size:13px;transform:rotate(-2deg)">${esc(DATA.products[0][lang].h)}<i style="right:-3px;top:-3px"></i></div>` +
+    `<div class="mad b1" style="left:8%;top:22%;width:64%;height:24%;font-size:13px;transform:rotate(-2deg)">${esc(DATA.products[0][lang].h)}<i style="right:-3px;top:-3px"></i></div>` +
     `<div class="mad b3" style="left:24%;top:44%;width:66%;height:22%;font-size:12px">${esc(DATA.products[1][lang].h)}<i style="left:-3px;bottom:-3px"></i><b style="position:absolute;right:6px;top:6px;width:18px;height:18px;border-radius:50%;background:#fff;color:#111;font:900 12px/16px sans-serif;border:2px solid #111">×</b></div>` +
     `<div class="mad b4" style="left:0;right:0;bottom:0;height:20%;font-size:12px;border-radius:12px 12px 0 0">${esc(DATA.products[13][lang].h)}</div>`
 }
